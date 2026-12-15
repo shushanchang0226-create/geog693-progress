@@ -127,7 +127,7 @@ async function show(p) {
   cur = p; sel.value = p.id;
   document.getElementById('la').textContent = p.a.label;
   document.getElementById('lb').textContent = p.b.label;
-  document.getElementById('stats').innerHTML = p.stats;
+  document.getElementById('stats').innerHTML = p.stats; placeLabels();
   loadEl.style.display = 'block';
   const t0 = performance.now();
   const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `Downloading models (about ${p.mb} MB in total)… ${sec.toFixed(0)} s`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
