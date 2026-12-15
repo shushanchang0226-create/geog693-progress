@@ -73,6 +73,8 @@ const PAIRS = [
    stats: 'PSNR 27.07 → <b>27.50</b> · SSIM 0.853 → <b>0.863</b> · LPIPS 0.217 → <b>0.196</b>'}
 ];
 const sel = document.getElementById('pair');
+const placeLabels = () => { const h = document.getElementById('top').offsetHeight + 8; for (const id of ['la', 'lb']) document.getElementById(id).style.top = h + 'px'; };
+placeLabels(); addEventListener('resize', placeLabels);
 sel.innerHTML = PAIRS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
 
 const cv = document.getElementById('cv');
