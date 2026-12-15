@@ -63,13 +63,13 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 {
 const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
 
-const R02 = {home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10, spots: [
-  {n: 'Spot 1', pos: [5.2867, 2.4975, 1.9674], yaw: -54.0, pitch: 11.0},
-  {n: 'Spot 2', pos: [-0.111, -0.0529, -0.0416], yaw: -178.2, pitch: 12.2},
-  {n: 'Spot 3', pos: [4.3405, 2.05, 1.6082], yaw: -178.3, pitch: 12.3},
-  {n: 'Spot 4', pos: [1.0281, 0.4849, 0.3787], yaw: -53.9, pitch: 11.0},
-  {n: 'Spot 5', pos: [1.868, 0.8817, 0.6908], yaw: -53.9, pitch: 11.0}]};
-const R03 = {home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4, spots: []};
+const R02 = {home: [0.6183, 0.0011, 0.2356], yaw: 64.0, pitch: 0, q: [-0.978561, 0.182268, 0, 0.095903], spots: [
+  {n: 'Spot 1', pos: [5.7576, 0.0305, 2.2151], yaw: -56.0, pitch: 0},
+  {n: 'Spot 2', pos: [-0.121, -0.001, -0.0468], yaw: -176.0, pitch: 0},
+  {n: 'Spot 3', pos: [4.7272, 0.0259, 1.8117], yaw: -176.0, pitch: 0},
+  {n: 'Spot 4', pos: [1.1195, 0.0059, 0.4267], yaw: -56.0, pitch: 0},
+  {n: 'Spot 5', pos: [2.0342, 0.0109, 0.7783], yaw: -56.0, pitch: 0}]};
+const R03 = {home: [0.4927, 0.0004, -0.3355], yaw: 57.3, pitch: 0, q: [0.996837, -0.069562, 0, 0.038436], spots: []};
 const NEW02 = {f: 'r02_6M50k', label: 'B · Optimised: 6M Gaussians + vehicle masks + 50,000 steps'};
 const PAIRS = [
   {id: 'r02-orig', name: 'R02 · 4K · original vs optimised', ...R02, mb: 140,
@@ -145,7 +145,7 @@ async function show(p) {
   const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `Downloading models (about ${p.mb} MB in total)… ${sec.toFixed(0)} s`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
   try {
     const [aa, ab] = await Promise.all([getAsset(p.a), getAsset(p.b)]);
-    place('A', aa); place('B', ab); if (p.spots.length) goTo(p.spots[0]); else goHome();
+    holder.setLocalRotation(new pc.Quat(...p.q)); place('A', aa); place('B', ab); if (p.spots.length) goTo(p.spots[0]); else goHome();
     loadEl.style.display = 'none';
   } catch (e) { lt.textContent = 'Could not load: ' + e; }
   clearInterval(timer);
