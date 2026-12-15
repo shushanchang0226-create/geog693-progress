@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +22,8 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 #stats b{color:var(--acc);font-weight:600}
 </style>
 <div id="top">
-  <h1>Avonhead Road 3DGS 新舊模型對比</h1>
-  <select id="pair" aria-label="選擇影片"></select>
+  <h1>Avonhead Road 3DGS: old vs new model</h1>
+  <select id="pair" aria-label="Choose video run"></select>
   <span id="stats"></span>
 </div>
 
@@ -47,15 +47,15 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
   <canvas id="cv"></canvas>
   <div id="ctl"></div>
   <div id="line"></div>
-  <div id="knob" title="拖曳分隔線">⇔</div>
+  <div id="knob" title="Drag the divider">⇔</div>
   <div class="lab" id="la"></div>
   <div class="lab" id="lb"></div>
-  <div id="load"><div id="lt">載入模型中…</div><div id="bar"><i></i></div></div>
+  <div id="load"><div id="lt">Loading models…</div><div id="bar"><i></i></div></div>
   <div id="tools">
-    <button id="home">回到起點</button>
-    <label>速度 <select id="spd"><option value="0.001">慢</option><option value="0.003" selected>中</option><option value="0.008">快</option><option value="0.02">很快</option></select></label>
+    <button id="home">Reset view</button>
+    <label>Speed <select id="spd"><option value="0.001">Slow</option><option value="0.003" selected>Medium</option><option value="0.008">Fast</option><option value="0.02">Very fast</option></select></label>
   </div>
-  <div id="help"><b>拖曳滑鼠</b> 轉頭　<b>W A S D</b> 移動<br><b>Q / E</b> 下降 / 上升　<b>滾輪</b> 前進後退<br><b>拖白色圓點</b> 左右對比　<b>Shift</b> 加速</div>
+  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back<br><b>Drag white dot</b> swipe · <b>Shift</b> faster</div>
 </div>
 
 <script type="module">
@@ -64,12 +64,12 @@ const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/pl
 
 const PAIRS = [
   {id: 'r03', mb: 120, name: 'R03 · 8K 30fps · 31 km/h', home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4,
-   a: {f: 'r03_3M', n: 2, label: 'A · 舊：3M 高斯點，原本的遮罩'},
-   b: {f: 'r03_6M', n: 3, label: 'B · 新：6M 高斯點 + 車輛遮罩'},
+   a: {f: 'r03_3M', n: 2, label: 'A · Old: 3M Gaussians, original masks'},
+   b: {f: 'r03_6M', n: 3, label: 'B · New: 6M Gaussians + vehicle masks'},
    stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'},
   {id: 'r02', mb: 121, name: 'R02 · 4K 30fps · 31 km/h', home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10,
-   a: {f: 'r02_3M', n: 2, label: 'A · 舊：3M 高斯點，原本的遮罩'},
-   b: {f: 'r02_6M50k', n: 3, label: 'B · 新：6M + 車輛遮罩 + 50,000 步'},
+   a: {f: 'r02_3M', n: 2, label: 'A · Old: 3M Gaussians, original masks'},
+   b: {f: 'r02_6M50k', n: 3, label: 'B · New: 6M + vehicle masks + 50,000 steps'},
    stats: 'PSNR 27.07 → <b>27.50</b> · SSIM 0.853 → <b>0.863</b> · LPIPS 0.217 → <b>0.196</b>'}
 ];
 const sel = document.getElementById('pair');
@@ -123,12 +123,12 @@ async function show(p) {
   document.getElementById('stats').innerHTML = p.stats;
   loadEl.style.display = 'block';
   const t0 = performance.now();
-  const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `下載模型中（兩個共約 ${p.mb} MB）… ${sec.toFixed(0)} 秒`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
+  const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `Downloading models (about ${p.mb} MB in total)… ${sec.toFixed(0)} s`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
   try {
     const [aa, ab] = await Promise.all([getAsset(p.a), getAsset(p.b)]);
     place('A', aa); place('B', ab); goHome();
     loadEl.style.display = 'none';
-  } catch (e) { lt.textContent = '載入失敗：' + e; }
+  } catch (e) { lt.textContent = 'Could not load: ' + e; }
   clearInterval(timer);
 }
 sel.onchange = () => show(PAIRS.find(p => p.id === sel.value));
