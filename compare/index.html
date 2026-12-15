@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avonhead Road 3DGS swipe compare</title>
+<meta name="claude:search" content="A side-by-side swipe viewer for two 3D Gaussian Splatting street models of Avonhead Road. Both models share one moving camera, and a draggable divider shows the old and new model at the same spot. A menu switches between the 8K and 4K video runs.">
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--ink:#eef0f4;--mute:#a4a9b4;--acc:#ff8a3d;--panel:rgba(12,13,16,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,select{font:inherit;color:var(--ink);background:#22252c;border:1px solid #3a3f4a;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+#top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);backdrop-filter:blur(6px)}
+#top h1{font-size:18px;margin:0 8px 0 0;font-weight:600}
+#stats{color:var(--mute);font-size:13px}
+#stats b{color:var(--acc);font-weight:600}
+</style>
+<div id="top">
+  <h1>Avonhead Road 3DGS 新舊模型對比</h1>
+  <select id="pair" aria-label="選擇影片"></select>
+  <span id="stats"></span>
+</div>
+
+<style>
+#view{position:absolute;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ctl{position:absolute;inset:0;cursor:grab;touch-action:none}
+#line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;transform:translateX(-1px);pointer-events:none;z-index:3}
+#knob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:ew-resize;user-select:none;touch-action:none;z-index:4}
+.lab{position:absolute;top:70px;padding:6px 10px;background:var(--panel);border-radius:6px;pointer-events:none;font-size:13px;z-index:3}
+#la{left:12px}#lb{right:12px;text-align:right}
+#load{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:10px;text-align:center;z-index:6;min-width:260px}
+#bar{height:6px;background:#2a2e36;border-radius:3px;margin-top:10px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc)}
+#tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--panel);padding:8px;border-radius:10px;z-index:5}
+#help{position:absolute;right:12px;bottom:12px;background:var(--panel);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.6;color:var(--mute);z-index:5}
+#help b{color:var(--ink);font-weight:500}
+@media(max-width:700px){#help{display:none}.lab{top:110px}}
+</style>
+<div id="view">
+  <canvas id="cv"></canvas>
+  <div id="ctl"></div>
+  <div id="line"></div>
+  <div id="knob" title="拖曳分隔線">⇔</div>
+  <div class="lab" id="la"></div>
+  <div class="lab" id="lb"></div>
+  <div id="load"><div id="lt">載入模型中…</div><div id="bar"><i></i></div></div>
+  <div id="tools">
+    <button id="home">回到起點</button>
+    <label>速度 <select id="spd"><option value="0.001">慢</option><option value="0.003" selected>中</option><option value="0.008">快</option><option value="0.02">很快</option></select></label>
+  </div>
+  <div id="help"><b>拖曳滑鼠</b> 轉頭　<b>W A S D</b> 移動<br><b>Q / E</b> 下降 / 上升　<b>滾輪</b> 前進後退<br><b>拖白色圓點</b> 左右對比　<b>Shift</b> 加速</div>
+</div>
+
+<script type="module">
+{
+const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
+
+const PAIRS = [
+  {id: 'r03', mb: 120, name: 'R03 · 8K 30fps · 31 km/h', home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4,
+   a: {f: 'r03_3M', n: 2, label: 'A · 舊：3M 高斯點，原本的遮罩'},
+   b: {f: 'r03_6M', n: 3, label: 'B · 新：6M 高斯點 + 車輛遮罩'},
+   stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'},
+  {id: 'r02', mb: 121, name: 'R02 · 4K 30fps · 31 km/h', home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10,
+   a: {f: 'r02_3M', n: 2, label: 'A · 舊：3M 高斯點，原本的遮罩'},
+   b: {f: 'r02_6M50k', n: 3, label: 'B · 新：6M + 車輛遮罩 + 50,000 步'},
+   stats: 'PSNR 27.07 → <b>27.50</b> · SSIM 0.853 → <b>0.863</b> · LPIPS 0.217 → <b>0.196</b>'}
+];
+const sel = document.getElementById('pair');
+sel.innerHTML = PAIRS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+const cv = document.getElementById('cv');
+const app = new pc.Application(cv, {graphicsDeviceOptions: {antialias: false}});
+app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
+app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+app.setCanvasResolution(pc.RESOLUTION_AUTO);
+addEventListener('resize', () => app.resizeCanvas());
+
+const layerA = new pc.Layer({name: 'A'}), layerB = new pc.Layer({name: 'B'});
+app.scene.layers.push(layerA); app.scene.layers.push(layerB);
+function makeCam(layer, prio) {
+  const c = new pc.Entity();
+  c.addComponent('camera', {clearColor: new pc.Color(0.047, 0.05, 0.063), fov: 75, nearClip: 0.002, farClip: 200, layers: [layer.id], priority: prio});
+  app.root.addChild(c); return c;
+}
+const camA = makeCam(layerA, 0), camB = makeCam(layerB, 1);
+const holder = new pc.Entity(); holder.setLocalEulerAngles(180, 0, 0); app.root.addChild(holder);
+app.start();
+
+const loadEl = document.getElementById('load'), lt = document.getElementById('lt'), barI = document.querySelector('#bar i');
+const cache = {};
+function getAsset(m) {
+  if (cache[m.f]) return cache[m.f];
+  return cache[m.f] = new Promise((res, rej) => {
+    const asset = new pc.Asset(m.f, 'gsplat', {url: m.f + '/meta.json'});
+    app.assets.add(asset);
+    asset.ready(a => res(a)); asset.on('error', e => { delete cache[m.f]; rej(e); });
+    app.assets.load(asset);
+  });
+}
+const splat = {A: null, B: null};
+function place(key, asset) {
+  if (splat[key]) splat[key].destroy();
+  const e = new pc.Entity(key);
+  e.addComponent('gsplat', {asset, layers: [(key === 'A' ? layerA : layerB).id]});
+  holder.addChild(e); splat[key] = e;
+}
+
+const cam = {pos: new pc.Vec3(), yaw: 0, pitch: 0};
+let cur = PAIRS[0];
+function goHome() { cam.pos.set(...cur.home); cam.yaw = cur.yaw; cam.pitch = cur.pitch; }
+
+async function show(p) {
+  cur = p; sel.value = p.id;
+  document.getElementById('la').textContent = p.a.label;
+  document.getElementById('lb').textContent = p.b.label;
+  document.getElementById('stats').innerHTML = p.stats;
+  loadEl.style.display = 'block';
+  const t0 = performance.now();
+  const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `下載模型中（兩個共約 ${p.mb} MB）… ${sec.toFixed(0)} 秒`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
+  try {
+    const [aa, ab] = await Promise.all([getAsset(p.a), getAsset(p.b)]);
+    place('A', aa); place('B', ab); goHome();
+    loadEl.style.display = 'none';
+  } catch (e) { lt.textContent = '載入失敗：' + e; }
+  clearInterval(timer);
+}
+sel.onchange = () => show(PAIRS.find(p => p.id === sel.value));
+
+const keys = {};
+addEventListener('keydown', e => { if (e.target.tagName !== 'SELECT') keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+const ctl = document.getElementById('ctl');
+let drag = false, lx = 0, ly = 0;
+ctl.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; ctl.setPointerCapture(e.pointerId); ctl.style.cursor = 'grabbing'; });
+ctl.addEventListener('pointerup', () => { drag = false; ctl.style.cursor = 'grab'; });
+ctl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  cam.yaw -= (e.clientX - lx) * 0.2; cam.pitch = Math.max(-89, Math.min(89, cam.pitch - (e.clientY - ly) * 0.2));
+  lx = e.clientX; ly = e.clientY;
+});
+const spd = document.getElementById('spd');
+ctl.addEventListener('wheel', e => { e.preventDefault(); move(fwd(), -Math.sign(e.deltaY) * spd.value * 8); }, {passive: false});
+
+const knob = document.getElementById('knob'), line = document.getElementById('line');
+let split = 0.5, sdrag = false;
+knob.addEventListener('pointerdown', e => { sdrag = true; knob.setPointerCapture(e.pointerId); });
+knob.addEventListener('pointerup', () => sdrag = false);
+knob.addEventListener('pointermove', e => { if (!sdrag) return; split = Math.max(0, Math.min(1, e.clientX / innerWidth)); const s = (split * 100).toFixed(2) + '%'; line.style.left = s; knob.style.left = s; });
+
+const tq = new pc.Quat();
+const fwd = () => { tq.setFromEulerAngles(cam.pitch, cam.yaw, 0); return tq.transformVector(new pc.Vec3(0, 0, -1)); };
+const rgt = () => { tq.setFromEulerAngles(0, cam.yaw, 0); return tq.transformVector(new pc.Vec3(1, 0, 0)); };
+const move = (v, d) => cam.pos.add(v.mulScalar(d));
+document.getElementById('home').onclick = goHome;
+
+const scis = new pc.Vec4();
+app.on('update', dt => {
+  const s = spd.value * 60 * dt * (keys['shift'] ? 3 : 1);
+  if (keys['w'] || keys['arrowup']) move(fwd(), s);
+  if (keys['s'] || keys['arrowdown']) move(fwd(), -s);
+  if (keys['a'] || keys['arrowleft']) move(rgt(), -s);
+  if (keys['d'] || keys['arrowright']) move(rgt(), s);
+  if (keys['e']) cam.pos.y += s;
+  if (keys['q']) cam.pos.y -= s;
+  for (const c of [camA, camB]) { c.setPosition(cam.pos); c.setEulerAngles(cam.pitch, cam.yaw, 0); }
+  scis.set(split, 0, 1 - split, 1); camB.camera.scissorRect = scis;
+});
+
+show(PAIRS[0]);
+}
+</script>
+</body>
+</html>
