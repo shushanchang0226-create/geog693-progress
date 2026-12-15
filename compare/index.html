@@ -77,6 +77,8 @@ const R12 = {home: [-0.0233, -0.0017, -0.021], yaw: 54.5, pitch: 0, q: [-0.99988
   {n: 'Spot 4', pos: [1.3403, 0.0167, 2.7894], yaw: 174.5, pitch: 0},
   {n: 'Spot 5', pos: [2.6868, 0.033, 5.5927], yaw: -65.5, pitch: 0}]};
 const NEW02 = {f: 'r02_6M50k', label: 'B · Optimised: 6M Gaussians + vehicle masks + 50,000 steps'};
+const M = 'https://shushanchang0226-create.github.io/geog693-models/';
+const R12_1M = 'r12_1M.compressed.ply';
 const PAIRS = [
   {id: 'r12-orig', name: 'R12 · 5.7K 60fps · original vs optimised', ...R12, mb: 140,
    a: {f: 'r12_1M', url: 'r12_1M.compressed.ply', label: 'A · Original: 1M Gaussians, laptop GPU, no vehicle masks'},
@@ -91,7 +93,35 @@ const PAIRS = [
   {id: 'r03', name: 'R03 · 8K · 3M vs 6M', ...R03, mb: 120,
    a: {f: 'r03_3M', label: 'A · 3M Gaussians on RCH, no vehicle masks'},
    b: {f: 'r03_6M', label: 'B · Optimised: 6M Gaussians + vehicle masks'},
-   stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'}
+   stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'},
+  {id: 'r01-1m6m', name: 'R01 · 5.7K 30fps · 31 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 105.8, pitch: 0, q: [0.996582, -0.08172, 0.0, -0.012114], spots: [], mb: 100,
+   a: {f: 'r01_1M', url: M + 'r01_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r01_6Mclean', url: M + 'r01_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r04-1m6m', name: 'R04 · 5.7K 60fps · 33 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 37.7, pitch: 0, q: [0.998254, 0.04955, 0.0, 0.032142], spots: [], mb: 100,
+   a: {f: 'r04_1M', url: M + 'r04_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r04_6Mclean', url: M + 'r04_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r05-1m6m', name: 'R05 · 5.7K 60fps · 48 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 55.8, pitch: 0, q: [0.997984, -0.04017, 0.0, -0.049138], spots: [], mb: 100,
+   a: {f: 'r05_1M', url: M + 'r05_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r05_6Mclean', url: M + 'r05_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r06-1m6m', name: 'R06 · 5.7K 30fps · 50 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 54.1, pitch: 0, q: [0.999857, -0.01686, 0.0, -0.000873], spots: [], mb: 100,
+   a: {f: 'r06_1M', url: M + 'r06_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r06_6Mclean', url: M + 'r06_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r07-1m6m', name: 'R07 · 5.7K 30fps · 42 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 33.6, pitch: 0, q: [0.999618, 0.00744, 0.0, -0.026601], spots: [], mb: 100,
+   a: {f: 'r07_1M', url: M + 'r07_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r07_6Mclean', url: M + 'r07_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r08-1m6m', name: 'R08 · 5.7K 30fps · 41 km/h · 1M vs 6M clean', home: [0, 0, 0], yaw: 57.7, pitch: 0, q: [0.99834, -0.027626, 0.0, -0.050538], spots: [], mb: 100,
+   a: {f: 'r08_1M', url: M + 'r08_1M/meta.json', label: 'A · 1M Gaussians, laptop GPU'},
+   b: {f: 'r08_6Mclean', url: M + 'r08_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'},
+  {id: 'r12-1m6mclean', name: 'R12 · 5.7K 60fps · 1M vs 6M clean', ...R12, mb: 140,
+   a: {f: 'r12_1M', url: R12_1M, label: 'A · Original: 1M Gaussians, laptop GPU, no vehicle masks'},
+   b: {f: 'r12_6Mclean', url: M + 'r12_6Mclean/meta.json', label: 'B · 6M Gaussians + vehicle masks, cleaned'},
+   stats: '1M laptop model vs 6M cleaned model'}
 ];
 const sel = document.getElementById('pair');
 const placeLabels = () => { const h = document.getElementById('top').offsetHeight + 8; for (const id of ['la', 'lb']) document.getElementById(id).style.top = h + 'px'; };
