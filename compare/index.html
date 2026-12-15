@@ -62,15 +62,20 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 {
 const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
 
+const R02 = {home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10};
+const R03 = {home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4};
+const NEW02 = {f: 'r02_6M50k', label: 'B · Optimised: 6M Gaussians + vehicle masks + 50,000 steps'};
 const PAIRS = [
-  {id: 'r03', mb: 120, name: 'R03 · 8K 30fps · 31 km/h', home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4,
-   a: {f: 'r03_3M', n: 2, label: 'A · Old: 3M Gaussians, original masks'},
-   b: {f: 'r03_6M', n: 3, label: 'B · New: 6M Gaussians + vehicle masks'},
-   stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'},
-  {id: 'r02', mb: 121, name: 'R02 · 4K 30fps · 31 km/h', home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10,
-   a: {f: 'r02_3M', n: 2, label: 'A · Old: 3M Gaussians, original masks'},
-   b: {f: 'r02_6M50k', n: 3, label: 'B · New: 6M + vehicle masks + 50,000 steps'},
-   stats: 'PSNR 27.07 → <b>27.50</b> · SSIM 0.853 → <b>0.863</b> · LPIPS 0.217 → <b>0.196</b>'}
+  {id: 'r02-orig', name: 'R02 · 4K · original vs optimised', ...R02, mb: 140,
+   a: {f: 'r02_1M', url: 'r02_1M.compressed.ply', label: 'A · Original: 1M Gaussians, laptop GPU, no vehicle masks'}, b: NEW02,
+   stats: 'PSNR 26.69 → <b>27.50</b> · SSIM 0.835 → <b>0.863</b> · LPIPS 0.249 → <b>0.196</b>'},
+  {id: 'r02-3m', name: 'R02 · 4K · 3M vs optimised', ...R02, mb: 121,
+   a: {f: 'r02_3M', label: 'A · 3M Gaussians on RCH, no vehicle masks'}, b: NEW02,
+   stats: 'PSNR 27.07 → <b>27.50</b> · SSIM 0.853 → <b>0.863</b> · LPIPS 0.217 → <b>0.196</b>'},
+  {id: 'r03', name: 'R03 · 8K · 3M vs 6M', ...R03, mb: 120,
+   a: {f: 'r03_3M', label: 'A · 3M Gaussians on RCH, no vehicle masks'},
+   b: {f: 'r03_6M', label: 'B · Optimised: 6M Gaussians + vehicle masks'},
+   stats: 'PSNR 25.55 → <b>26.03</b> · SSIM 0.807 → <b>0.817</b> · LPIPS 0.295 → <b>0.278</b>'}
 ];
 const sel = document.getElementById('pair');
 const placeLabels = () => { const h = document.getElementById('top').offsetHeight + 8; for (const id of ['la', 'lb']) document.getElementById(id).style.top = h + 'px'; };
@@ -100,7 +105,7 @@ const cache = {};
 function getAsset(m) {
   if (cache[m.f]) return cache[m.f];
   return cache[m.f] = new Promise((res, rej) => {
-    const asset = new pc.Asset(m.f, 'gsplat', {url: m.f + '/meta.json'});
+    const asset = new pc.Asset(m.f, 'gsplat', {url: m.url || m.f + '/meta.json'});
     app.assets.add(asset);
     asset.ready(a => res(a)); asset.on('error', e => { delete cache[m.f]; rej(e); });
     app.assets.load(asset);
