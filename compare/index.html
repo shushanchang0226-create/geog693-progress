@@ -53,6 +53,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
   <div id="load"><div id="lt">Loading models…</div><div id="bar"><i></i></div></div>
   <div id="tools">
     <button id="home">Reset view</button>
+    <span id="spots"></span>
     <label>Speed <select id="spd"><option value="0.001">Slow</option><option value="0.003" selected>Medium</option><option value="0.008">Fast</option><option value="0.02">Very fast</option></select></label>
   </div>
   <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back<br><b>Drag white dot</b> swipe · <b>Shift</b> faster</div>
@@ -62,8 +63,13 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 {
 const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
 
-const R02 = {home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10};
-const R03 = {home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4};
+const R02 = {home: [0.569, 0.266, 0.209], yaw: 64.2, pitch: -10, spots: [
+  {n: 'Spot 1', pos: [5.2867, 2.4975, 1.9674], yaw: -54.0, pitch: 11.0},
+  {n: 'Spot 2', pos: [-0.111, -0.0529, -0.0416], yaw: -178.2, pitch: 12.2},
+  {n: 'Spot 3', pos: [4.3405, 2.05, 1.6082], yaw: -178.3, pitch: 12.3},
+  {n: 'Spot 4', pos: [1.0281, 0.4849, 0.3787], yaw: -53.9, pitch: 11.0},
+  {n: 'Spot 5', pos: [1.868, 0.8817, 0.6908], yaw: -53.9, pitch: 11.0}]};
+const R03 = {home: [0.486, 0.094, -0.332], yaw: 57.0, pitch: -4, spots: []};
 const NEW02 = {f: 'r02_6M50k', label: 'B · Optimised: 6M Gaussians + vehicle masks + 50,000 steps'};
 const PAIRS = [
   {id: 'r02-orig', name: 'R02 · 4K · original vs optimised', ...R02, mb: 140,
@@ -93,7 +99,7 @@ const layerA = new pc.Layer({name: 'A'}), layerB = new pc.Layer({name: 'B'});
 app.scene.layers.push(layerA); app.scene.layers.push(layerB);
 function makeCam(layer, prio) {
   const c = new pc.Entity();
-  c.addComponent('camera', {clearColor: new pc.Color(0.047, 0.05, 0.063), fov: 75, nearClip: 0.002, farClip: 200, layers: [layer.id], priority: prio});
+  c.addComponent('camera', {clearColor: new pc.Color(0.047, 0.05, 0.063), fov: 90, nearClip: 0.002, farClip: 200, layers: [layer.id], priority: prio});
   app.root.addChild(c); return c;
 }
 const camA = makeCam(layerA, 0), camB = makeCam(layerB, 1);
@@ -121,19 +127,25 @@ function place(key, asset) {
 
 const cam = {pos: new pc.Vec3(), yaw: 0, pitch: 0};
 let cur = PAIRS[0];
+function goTo(v) { cam.pos.set(...v.pos); cam.yaw = v.yaw; cam.pitch = v.pitch; }
+function renderSpots(p) {
+  const el = document.getElementById('spots');
+  el.innerHTML = p.spots.length ? 'Biggest change: ' + p.spots.map((v, i) => `<button data-i="${i}">${v.n}</button>`).join(' ') : '';
+  el.querySelectorAll('button').forEach(b => b.onclick = () => goTo(p.spots[+b.dataset.i]));
+}
 function goHome() { cam.pos.set(...cur.home); cam.yaw = cur.yaw; cam.pitch = cur.pitch; }
 
 async function show(p) {
   cur = p; sel.value = p.id;
   document.getElementById('la').textContent = p.a.label;
   document.getElementById('lb').textContent = p.b.label;
-  document.getElementById('stats').innerHTML = p.stats; placeLabels();
+  document.getElementById('stats').innerHTML = p.stats; placeLabels(); renderSpots(p);
   loadEl.style.display = 'block';
   const t0 = performance.now();
   const timer = setInterval(() => { const sec = (performance.now() - t0) / 1000; lt.textContent = `Downloading models (about ${p.mb} MB in total)… ${sec.toFixed(0)} s`; barI.style.width = Math.min(95, sec * 3) + '%'; }, 500);
   try {
     const [aa, ab] = await Promise.all([getAsset(p.a), getAsset(p.b)]);
-    place('A', aa); place('B', ab); goHome();
+    place('A', aa); place('B', ab); if (p.spots.length) goTo(p.spots[0]); else goHome();
     loadEl.style.display = 'none';
   } catch (e) { lt.textContent = 'Could not load: ' + e; }
   clearInterval(timer);
