@@ -32,6 +32,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 <div id="top">
   <h1>Avonhead Road: R02 full street, 954 m</h1>
   <span id="stats">Six 200 m sections joined into one model · web version 15M of 30.9M Gaussians · PSNR <b>26.64</b> · SSIM <b>0.850</b></span>
+  <button id="svbtn" type="button" title="Show Google Street View at the model camera position">Street View</button>
   <a href="../compare/">Back to compare page</a>
 </div>
 <div id="view">
@@ -41,10 +42,11 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
   <div id="tools">
     <button id="home">Reset view</button>
     <button id="drive" aria-pressed="false">Drive along street</button>
+    <span id="spots"></span>
     <label>Along street <input id="along" type="range" min="0" max="954" step="1" value="40" style="width:220px;vertical-align:middle"> <span id="alongv">40 m</span></label>
     <label>Speed <select id="spd"><option value="0.001">Slow</option><option value="0.003" selected>Medium</option><option value="0.008">Fast</option><option value="0.02">Very fast</option></select></label>
   </div>
-  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back · <b>Shift</b> faster<br><b>Along street</b> slider jumps to any point</div>
+  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back · <b>Shift</b> faster<br><b>Along street</b> slider jumps to any point · <b>Buildings 1-10</b> jump to a house</div>
 </div>
 <script type="module">
 const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
@@ -76,6 +78,12 @@ alongEl.addEventListener('input', () => { setDrive(false); goAlong(+alongEl.valu
 driveB.onclick = () => { if (!driving && along >= 953) goAlong(0); setDrive(!driving); };
 const goHome = () => { setDrive(false); goAlong(40); };
 document.getElementById('home').onclick = goHome; goHome();
+// Building spots: metres along the street and which side to face (+90 left, -90 right). Buildings only.
+const SPOTS = [[50, 90], [145, 90], [240, 90], [303, 90], [430, -90], [560, -90], [660, -90], [710, -90], [815, -90], [890, -90]];
+const goSpot = i => { const [m, t] = SPOTS[i]; setDrive(false); goAlong(m); cam.yaw = headingAt(m) + t; cam.pitch = 2; };
+const spotsEl = document.getElementById('spots');
+spotsEl.innerHTML = 'Buildings: ' + SPOTS.map((v, i) => `<button data-i="${i}" title="${v[0]} m along the street">${i + 1}</button>`).join(' ');
+spotsEl.querySelectorAll('button').forEach(b => b.onclick = () => goSpot(+b.dataset.i));
 const lt = document.getElementById('lt'), barI = document.querySelector('#bar i'), loadEl = document.getElementById('load');
 let done = 0; const t0 = performance.now();
 const timer = setInterval(() => { lt.textContent = `Downloading model (about ${MB} MB, ${done} of ${PARTS.length} parts)… ${((performance.now() - t0) / 1000).toFixed(0)} s`; barI.style.width = Math.min(95, 5 + done / PARTS.length * 90) + '%'; }, 500);
@@ -111,6 +119,62 @@ app.on('update', dt => {
   if (keys['q']) cam.pos.y -= s;
   camE.setPosition(cam.pos); camE.setEulerAngles(cam.pitch, cam.yaw, 0);
 });
+// Google Street View panel, kept in step with the model camera (Maps Embed API, streetview mode).
+// Model (x, z) -> local east/north metres -> lat/lng. Fitted from the 954 m camera path to the
+// Avonhead Road reference line (chainage 1370 m at the start, 960 m long, so roughly 410 to 1370 m);
+// fit error about 2 m, and the reference line itself is GPS, so expect roughly 5-10 m on the ground.
+let GMAPS_KEY = localStorage.getItem('gmapsKey') || ''; // kept in this browser only, not in the repo
+if (!GMAPS_KEY) fetch('../compare/', {cache: 'no-store'}).then(r => r.text()).then(t => { const k = (t.match(/GMAPS_KEY\s*=\s*['"](AIza[\w-]+)['"]/) || [])[1]; if (k) { GMAPS_KEY = k; svSeen = ''; } }).catch(() => {});
+const GEO = {lat0: -43.510128, lng0: 172.56281, kx: 80735.128, ky: 110574.0, M: [[-52.77803, -53.06283], [-53.06283, 52.77803]], t: [-288.833, 769.446]};
+const svEl = document.getElementById('sv'), svFrame = document.getElementById('svframe'), svMsg = document.getElementById('svmsg'), svInfo = document.getElementById('svinfo');
+function camGeo() {
+  const M = GEO.M, x = cam.pos.x, z = cam.pos.z;
+  const E = M[0][0] * x + M[0][1] * z + GEO.t[0], N = M[1][0] * x + M[1][1] * z + GEO.t[1];
+  const y = cam.yaw * Math.PI / 180, fx = -Math.sin(y), fz = -Math.cos(y);
+  const fe = M[0][0] * fx + M[0][1] * fz, fn = M[1][0] * fx + M[1][1] * fz;
+  return {lat: GEO.lat0 + N / GEO.ky, lng: GEO.lng0 + E / GEO.kx, heading: (Math.atan2(fe, fn) * 180 / Math.PI + 360) % 360, pitch: Math.max(-90, Math.min(90, cam.pitch))};
+}
+let svLast = null, svSeen = '', svStill = 0;
+function svTick() {
+  if (!document.body.classList.contains('sv')) return;
+  const g = camGeo();
+  svInfo.textContent = g.lat.toFixed(6) + ', ' + g.lng.toFixed(6) + ' · heading ' + g.heading.toFixed(0) + '°';
+  if (!GMAPS_KEY) {
+    if (!svMsg.querySelector('input')) {
+      svMsg.innerHTML = '<div>Paste the Google Maps Embed API key to show Street View (saved in this browser only).<br><input id="svkey" size="44" style="margin-top:8px"> <button id="svkeyok" type="button">Save</button></div>';
+      document.getElementById('svkeyok').onclick = () => { const k = document.getElementById('svkey').value.trim(); if (k) { localStorage.setItem('gmapsKey', k); GMAPS_KEY = k; svLast = null; svSeen = ''; } };
+    }
+    svMsg.style.display = 'flex'; return;
+  }
+  const sig = [g.lat.toFixed(6), g.lng.toFixed(6), g.heading.toFixed(0), g.pitch.toFixed(0)].join();
+  if (sig !== svSeen) { svSeen = sig; svStill = 0; return; }
+  if (++svStill < 2) return; // update once the camera has stopped for about a second
+  if (svLast) {
+    const d = Math.hypot((g.lat - svLast.lat) * GEO.ky, (g.lng - svLast.lng) * GEO.kx), dh = Math.abs(((g.heading - svLast.heading + 540) % 360) - 180);
+    if (d < 2 && dh < 8 && Math.abs(g.pitch - svLast.pitch) < 8) return;
+  }
+  svLast = g; svMsg.style.display = 'none';
+  svFrame.src = 'https://www.google.com/maps/embed/v1/streetview?key=' + encodeURIComponent(GMAPS_KEY) + '&location=' + g.lat.toFixed(6) + ',' + g.lng.toFixed(6) + '&heading=' + g.heading.toFixed(0) + '&pitch=' + g.pitch.toFixed(0) + '&fov=90';
+}
+setInterval(svTick, 500);
+document.getElementById('svbtn').onclick = () => {
+  document.body.classList.toggle('sv');
+  svEl.style.top = document.getElementById('top').offsetHeight + 'px';
+  svLast = null; svSeen = ''; fitCanvas(); svTick();
+};
+window.streetView = {cam, goSpot, goAlong, camGeo};
 </script>
+<style>
+body.sv #view{right:40%}
+#sv{position:absolute;right:0;bottom:0;width:40%;display:none;background:#111;border-left:2px solid #fff;z-index:4}
+body.sv #sv{display:block}
+#sv iframe{width:100%;height:100%;border:0;display:block}
+#svmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#ccc;font-size:14px}
+#svinfo{position:absolute;left:8px;bottom:8px;padding:4px 8px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;font-size:12px;pointer-events:none}
+#svbtn{padding:5px 10px;border-radius:6px;border:1px solid #888;background:#2a2d36;color:#fff;cursor:pointer;min-height:0}
+body.sv #svbtn{background:#1a73e8;border-color:#1a73e8}
+#spots button{padding:6px 10px;min-height:36px}
+</style>
+<div id="sv"><iframe id="svframe" title="Google Street View" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe><div id="svmsg"></div><div id="svinfo"></div></div>
 </body>
 </html>
