@@ -21,6 +21,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 #load{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:10px;text-align:center;z-index:6;min-width:280px}
 #bar{height:6px;background:#2a2e36;border-radius:3px;margin-top:10px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--acc)}
+#tools input[type=range]{accent-color:var(--acc)}
 #tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--panel);padding:8px;border-radius:10px;z-index:5}
 #help{position:absolute;right:12px;bottom:12px;background:var(--panel);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.6;color:var(--mute);z-index:5}
 #help b{color:var(--ink);font-weight:500}
@@ -39,15 +40,20 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
   <div id="load"><div id="lt">Loading model…</div><div id="bar"><i></i></div></div>
   <div id="tools">
     <button id="home">Reset view</button>
+    <button id="drive" aria-pressed="false">Drive along street</button>
+    <label>Along street <input id="along" type="range" min="0" max="954" step="1" value="40" style="width:220px;vertical-align:middle"> <span id="alongv">40 m</span></label>
     <label>Speed <select id="spd"><option value="0.001">Slow</option><option value="0.003" selected>Medium</option><option value="0.008">Fast</option><option value="0.02">Very fast</option></select></label>
   </div>
-  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back · <b>Shift</b> faster</div>
+  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back · <b>Shift</b> faster<br><b>Along street</b> slider jumps to any point</div>
 </div>
 <script type="module">
 const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
 const PARTS = ["r02_954_part1", "r02_954_part2", "r02_954_part3"];
 const Q = [0.480406468393158, 0.2524932947110683, 0.11623215229185987, 0.8318334256481673];
-const HOME = [0.4298, 0.082, 5.9761];
+const PATH = [[0.457,0.0964,6.5228,0.0],[0.4509,0.0937,6.3858,10.2],[0.4451,0.0903,6.2473,20.5],[0.4386,0.0862,6.1169,30.3],[0.4301,0.0822,5.9941,39.4],[0.4179,0.0785,5.8663,49.0],[0.402,0.0746,5.7387,58.6],[0.3828,0.0709,5.6154,67.9],[0.3606,0.0675,5.4824,77.9],[0.3387,0.0654,5.3425,88.5],[0.3207,0.0655,5.2109,98.4],[0.3059,0.0674,5.0851,107.8],[0.293,0.0696,4.9588,117.3],[0.2815,0.0703,4.8317,126.8],[0.2709,0.0697,4.701,136.5],[0.2614,0.0682,4.5704,146.3],[0.2525,0.0664,4.442,155.9],[0.2435,0.0645,4.3166,165.2],[0.2342,0.0627,4.1928,174.5],[0.2245,0.0609,4.0637,184.1],[0.2145,0.0589,3.9309,194.0],[0.2048,0.0569,3.8017,203.7],[0.1952,0.0549,3.6749,213.2],[0.1855,0.0528,3.5459,222.8],[0.1759,0.0507,3.4186,232.3],[0.1663,0.0488,3.2911,241.8],[0.1565,0.0471,3.1601,251.6],[0.1468,0.0452,3.0324,261.1],[0.1375,0.0434,2.9059,270.6],[0.1281,0.0421,2.7763,280.3],[0.1187,0.0406,2.6485,289.8],[0.1096,0.0387,2.5197,299.4],[0.1005,0.0372,2.3892,309.2],[0.0914,0.0361,2.2608,318.8],[0.0808,0.0337,2.128,328.7],[0.0688,0.0303,1.9915,338.9],[0.0569,0.0275,1.8626,348.5],[0.0459,0.0258,1.7386,357.8],[0.0356,0.0247,1.6096,367.4],[0.0259,0.0238,1.4798,377.1],[0.0169,0.0229,1.354,386.5],[0.0077,0.0225,1.2257,396.1],[-0.0017,0.0224,1.0964,405.8],[-0.0111,0.0221,0.9668,415.4],[-0.0207,0.0212,0.8349,425.3],[-0.0296,0.0198,0.7085,434.7],[-0.038,0.0182,0.5864,443.8],[-0.0462,0.0164,0.4585,453.4],[-0.0541,0.0149,0.3252,463.3],[-0.0617,0.0136,0.193,473.2],[-0.0696,0.0125,0.0633,482.9],[-0.0777,0.0111,-0.0658,492.5],[-0.0859,0.0092,-0.1969,502.3],[-0.0943,0.007,-0.3302,512.2],[-0.1031,0.0048,-0.4593,521.9],[-0.1115,0.0026,-0.5824,531.1],[-0.1195,0.0005,-0.7054,540.2],[-0.128,-0.0018,-0.8322,549.7],[-0.1366,-0.0041,-0.9633,559.5],[-0.1445,-0.0065,-1.0952,569.3],[-0.1515,-0.0086,-1.2236,578.9],[-0.1583,-0.0108,-1.3542,588.6],[-0.1651,-0.0131,-1.4865,598.5],[-0.1714,-0.0156,-1.6119,607.9],[-0.1772,-0.0183,-1.7358,617.1],[-0.1822,-0.0212,-1.8635,626.6],[-0.1869,-0.0239,-1.994,636.3],[-0.1917,-0.0264,-2.127,646.3],[-0.197,-0.029,-2.2615,656.3],[-0.2022,-0.0317,-2.3938,666.1],[-0.207,-0.0343,-2.5199,675.5],[-0.2116,-0.0365,-2.6449,684.9],[-0.2162,-0.0382,-2.7736,694.5],[-0.2212,-0.0392,-2.901,704.0],[-0.2269,-0.0402,-3.0273,713.4],[-0.2328,-0.0415,-3.157,723.0],[-0.2373,-0.0428,-3.2862,732.7],[-0.2406,-0.0442,-3.415,742.3],[-0.243,-0.0456,-3.5465,752.0],[-0.2429,-0.0472,-3.6773,761.8],[-0.2375,-0.049,-3.8021,771.1],[-0.2181,-0.0507,-3.9251,780.4],[-0.1689,-0.0527,-4.06,791.1],[-0.0898,-0.0551,-4.1976,802.9],[0.0051,-0.0576,-4.3246,814.7],[0.1083,-0.0602,-4.4488,826.7],[0.2148,-0.0629,-4.5731,838.9],[0.3241,-0.0655,-4.6992,851.3],[0.4359,-0.068,-4.8283,864.1],[0.5489,-0.0705,-4.9592,876.9],[0.6634,-0.0731,-5.0903,889.9],[0.7787,-0.0747,-5.22,902.8],[0.8954,-0.0743,-5.3502,915.8],[1.0123,-0.0731,-5.4811,928.9],[1.1265,-0.0724,-5.6099,941.7],[1.2356,-0.0719,-5.7333,954.0]]; // camera path: x, y, z, metres along the street
+const pathAt = m => { m = Math.max(0, Math.min(954, m)); let i = 1; while (i < PATH.length - 1 && PATH[i][3] < m) i++; const a = PATH[i - 1], b = PATH[i], f = (m - a[3]) / Math.max(1e-6, b[3] - a[3]); return [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f); };
+const headingAt = m => { const p = pathAt(m - 10), q = pathAt(m + 10); return Math.atan2(-(q[0] - p[0]), -(q[2] - p[2])) * 180 / Math.PI; };
+const HOME = pathAt(40);
 const K = 0.2083; // model units per step, scaled to match the 200 m models
 const MB = 195;
 const cv = document.getElementById('cv'), viewEl = document.getElementById('view');
@@ -61,9 +67,15 @@ camE.addComponent('camera', {clearColor: new pc.Color(0.047, 0.05, 0.063), fov: 
 app.root.addChild(camE);
 const holder = new pc.Entity(); holder.setLocalRotation(new pc.Quat(...Q)); app.root.addChild(holder);
 app.start();
-const cam = {pos: new pc.Vec3(...HOME), yaw: 0, pitch: 0};
-const goHome = () => { cam.pos.set(...HOME); cam.yaw = 0; cam.pitch = 0; };
-document.getElementById('home').onclick = goHome;
+const cam = {pos: new pc.Vec3(...HOME), yaw: 0, pitch: -3};
+let along = 40, driving = false;
+const alongEl = document.getElementById('along'), alongV = document.getElementById('alongv'), driveB = document.getElementById('drive');
+const setDrive = on => { driving = on; driveB.textContent = on ? 'Stop' : 'Drive along street'; driveB.setAttribute('aria-pressed', on); };
+const goAlong = m => { along = Math.max(0, Math.min(954, m)); cam.pos.set(...pathAt(along)); cam.yaw = headingAt(along); cam.pitch = -3; alongEl.value = Math.round(along); alongV.textContent = Math.round(along) + ' m'; };
+alongEl.addEventListener('input', () => { setDrive(false); goAlong(+alongEl.value); });
+driveB.onclick = () => { if (!driving && along >= 953) goAlong(0); setDrive(!driving); };
+const goHome = () => { setDrive(false); goAlong(40); };
+document.getElementById('home').onclick = goHome; goHome();
 const lt = document.getElementById('lt'), barI = document.querySelector('#bar i'), loadEl = document.getElementById('load');
 let done = 0; const t0 = performance.now();
 const timer = setInterval(() => { lt.textContent = `Downloading model (about ${MB} MB, ${done} of ${PARTS.length} parts)… ${((performance.now() - t0) / 1000).toFixed(0)} s`; barI.style.width = Math.min(95, 5 + done / PARTS.length * 90) + '%'; }, 500);
@@ -75,7 +87,7 @@ PARTS.forEach(u => {
   app.assets.load(asset);
 });
 const keys = {};
-addEventListener('keydown', e => { if (e.target.tagName !== 'SELECT') keys[e.key.toLowerCase()] = true; });
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); keys[k] = true; if ('wasdqe'.includes(k) || k.startsWith('arrow')) setDrive(false); });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 const ctl = document.getElementById('ctl');
 let drag = false, lx = 0, ly = 0;
@@ -89,6 +101,7 @@ const rgt = () => { tq.setFromEulerAngles(0, cam.yaw, 0); return tq.transformVec
 const move = (v, d) => cam.pos.add(v.mulScalar(d));
 ctl.addEventListener('wheel', e => { e.preventDefault(); move(fwd(), -Math.sign(e.deltaY) * spd.value * 8 * K); }, {passive: false});
 app.on('update', dt => {
+  if (driving) { const p0 = pathAt(along); along = Math.min(954, along + 14 * dt * (keys['shift'] ? 3 : 1)); const p1 = pathAt(along); cam.pos.add(new pc.Vec3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])); let dy = headingAt(along) - cam.yaw; dy = ((dy + 540) % 360) - 180; cam.yaw += dy * Math.min(1, dt * 2); alongEl.value = Math.round(along); alongV.textContent = Math.round(along) + ' m'; if (along >= 954) setDrive(false); }
   const s = spd.value * 60 * dt * K * (keys['shift'] ? 3 : 1);
   if (keys['w'] || keys['arrowup']) move(fwd(), s);
   if (keys['s'] || keys['arrowdown']) move(fwd(), -s);
