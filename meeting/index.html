@@ -33,9 +33,9 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}td,th{bord
 </table>
 </details><details><summary>One 200 m section vs the full 954 m model (R02)</summary><table><tr><th></th><th>200 m</th><th>954 m</th></tr>
 <tr><td>Images</td><td>1,206</td><td>5,730</td></tr>
-<tr><td>Alignment</td><td>about 1 h 30 min (laptop)</td><td>one GLOMAP run on RCH GPU, finished 16 Dec evening</td></tr>
-<tr><td>Training</td><td>one model</td><td>6 sections of 200 m with 30 m overlap, then merge</td></tr>
-<tr><td>Status</td><td>done for all runs</td><td>training on RCH 16 to 17 Dec. Final time will be added after merge.</td></tr>
+<tr><td>Alignment</td><td>about 1 h 30 min (laptop)</td><td>one GLOMAP run on RCH GPU, about 3 h 14 min (car masks 24 min at the same time)</td></tr>
+<tr><td>Training</td><td>one model</td><td>6 sections of 200 m with 30 m overlap, 16 to 19 min each, about 1 h 44 min in total; merge and export about 4 min</td></tr>
+<tr><td>Status</td><td>done for all runs</td><td>done 17 Dec, about 5 h in total. Average PSNR 26.64, SSIM 0.850</td></tr>
 </table>
 </details><details><summary>Time budget: one 200 m section, clock from start of driving</summary><table><tr><th>Stage</th><th>Time</th><th></th><th>Clock</th><th>Source</th></tr><tr><td>Drive 200 m at 40 km/h</td><td>18 s</td><td style='width:35%'><div style="background:#e8f0fb;height:14px"><div style="width:1%;background:#c0392b;height:14px"></div></div></td><td>18 s</td><td class='note'>40 km/h group, GPS average 17.7 s</td></tr><tr><td>Masks and camera alignment (GLOMAP, laptop)</td><td>90 min</td><td style='width:35%'><div style="background:#e8f0fb;height:14px"><div style="width:73%;background:#c0392b;height:14px"></div></div></td><td>1 h 30 min</td><td class='note'>measured, 71 to 109 min</td></tr><tr><td>Train 3M model (RCH GPU)</td><td>30 min</td><td style='width:35%'><div style="background:#e8f0fb;height:14px"><div style="width:24%;background:#c0392b;height:14px"></div></div></td><td>2 h 00 min</td><td class='note'>measured, 21 to 42 min</td></tr><tr><td>Clean floaters and export (spz, SOG, html)</td><td>49 s</td><td style='width:35%'><div style="background:#e8f0fb;height:14px"><div style="width:1%;background:#c0392b;height:14px"></div></div></td><td>2 h 01 min</td><td class='note'>measured on RCH, 47 to 52 s</td></tr><tr><td>Upload web model (116 MB)</td><td>1.5 min</td><td style='width:35%'><div style="background:#e8f0fb;height:14px"><div style="width:1%;background:#c0392b;height:14px"></div></div></td><td>2 h 02 min</td><td class='note'>estimate at 10 Mbps</td></tr></table></details><h2 id="s5">5. Current model results</h2><p>Compare page: <a href="https://shushanchang0226-create.github.io/geog693-progress/compare/">https://shushanchang0226-create.github.io/geog693-progress/compare/</a></p>
 <p>Optimised 6M = 6 million Gaussians, car masks, floaters cleaned (R02 also 50,000 steps).</p>
@@ -75,7 +75,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}td,th{bord
 <li>First results: which speed, frame rate and resolution should be the standard?</li>
 <li>Improvements: exposure, midday shadows, route, processing.</li>
 <li>Hardware and software for the next stage: GPU, storage, software.</li>
-<li>Joining sections into one continuous street model (R02 954 m in progress).</li>
+<li>Joining sections into one continuous street model (R02 954 m done).</li>
 <li>Repeatable workflow from capture to model.</li>
 <li>Where raw data and models are stored.</li>
 <li>Making a set number of models on a regular schedule.</li>
