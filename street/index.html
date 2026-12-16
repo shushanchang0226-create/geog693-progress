@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avonhead Road 954 m street model (R02)</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--ink:#eef0f4;--mute:#a4a9b4;--acc:#ff8a3d;--panel:rgba(12,13,16,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,select{font:inherit;color:var(--ink);background:#22252c;border:1px solid #3a3f4a;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);backdrop-filter:blur(6px)}
+#top h1{font-size:18px;margin:0 8px 0 0;font-weight:600}
+#stats{color:var(--mute);font-size:13px}
+#stats b{color:var(--acc);font-weight:600}
+#top a{color:var(--acc)}
+#view{position:absolute;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ctl{position:absolute;inset:0;cursor:grab;touch-action:none}
+#load{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:10px;text-align:center;z-index:6;min-width:280px}
+#bar{height:6px;background:#2a2e36;border-radius:3px;margin-top:10px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc)}
+#tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--panel);padding:8px;border-radius:10px;z-index:5}
+#help{position:absolute;right:12px;bottom:12px;background:var(--panel);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.6;color:var(--mute);z-index:5}
+#help b{color:var(--ink);font-weight:500}
+@media(max-width:700px){#help{display:none}}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>Avonhead Road: R02 full street, 954 m</h1>
+  <span id="stats">Six 200 m sections joined into one model · web version 15M of 30.9M Gaussians · PSNR <b>26.64</b> · SSIM <b>0.850</b></span>
+  <a href="../compare/">Back to compare page</a>
+</div>
+<div id="view">
+  <canvas id="cv"></canvas>
+  <div id="ctl"></div>
+  <div id="load"><div id="lt">Loading model…</div><div id="bar"><i></i></div></div>
+  <div id="tools">
+    <button id="home">Reset view</button>
+    <label>Speed <select id="spd"><option value="0.001">Slow</option><option value="0.003" selected>Medium</option><option value="0.008">Fast</option><option value="0.02">Very fast</option></select></label>
+  </div>
+  <div id="help"><b>Drag</b> look around · <b>W A S D</b> move<br><b>Q / E</b> down / up · <b>Wheel</b> forward / back · <b>Shift</b> faster</div>
+</div>
+<script type="module">
+const pc = await import('https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.mjs');
+const PARTS = ["r02_954_part1", "r02_954_part2", "r02_954_part3"];
+const Q = [0.480406468393158, 0.2524932947110683, 0.11623215229185987, 0.8318334256481673];
+const HOME = [0.4298, 0.082, 5.9761];
+const K = 0.2083; // model units per step, scaled to match the 200 m models
+const MB = 195;
+const cv = document.getElementById('cv'), viewEl = document.getElementById('view');
+const app = new pc.Application(cv, {graphicsDeviceOptions: {antialias: false}});
+app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio, 1.5);
+app.setCanvasFillMode(pc.FILLMODE_NONE); app.setCanvasResolution(pc.RESOLUTION_AUTO);
+const fitCanvas = () => app.resizeCanvas(viewEl.clientWidth, viewEl.clientHeight);
+addEventListener('resize', fitCanvas); fitCanvas();
+const camE = new pc.Entity();
+camE.addComponent('camera', {clearColor: new pc.Color(0.047, 0.05, 0.063), fov: 90, nearClip: 0.002 * K, farClip: 200 * K});
+app.root.addChild(camE);
+const holder = new pc.Entity(); holder.setLocalRotation(new pc.Quat(...Q)); app.root.addChild(holder);
+app.start();
+const cam = {pos: new pc.Vec3(...HOME), yaw: 0, pitch: 0};
+const goHome = () => { cam.pos.set(...HOME); cam.yaw = 0; cam.pitch = 0; };
+document.getElementById('home').onclick = goHome;
+const lt = document.getElementById('lt'), barI = document.querySelector('#bar i'), loadEl = document.getElementById('load');
+let done = 0; const t0 = performance.now();
+const timer = setInterval(() => { lt.textContent = `Downloading model (about ${MB} MB, ${done} of ${PARTS.length} parts)… ${((performance.now() - t0) / 1000).toFixed(0)} s`; barI.style.width = Math.min(95, 5 + done / PARTS.length * 90) + '%'; }, 500);
+PARTS.forEach(u => {
+  const asset = new pc.Asset(u, 'gsplat', {url: u + '/meta.json'});
+  app.assets.add(asset);
+  asset.ready(a => { const e = new pc.Entity(u); e.addComponent('gsplat', {asset: a}); holder.addChild(e); if (++done === PARTS.length) { clearInterval(timer); loadEl.style.display = 'none'; } });
+  asset.on('error', e => { clearInterval(timer); lt.textContent = 'Could not load: ' + e; });
+  app.assets.load(asset);
+});
+const keys = {};
+addEventListener('keydown', e => { if (e.target.tagName !== 'SELECT') keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+const ctl = document.getElementById('ctl');
+let drag = false, lx = 0, ly = 0;
+ctl.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; ctl.setPointerCapture(e.pointerId); ctl.style.cursor = 'grabbing'; });
+ctl.addEventListener('pointerup', () => { drag = false; ctl.style.cursor = 'grab'; });
+ctl.addEventListener('pointermove', e => { if (!drag) return; cam.yaw -= (e.clientX - lx) * 0.2; cam.pitch = Math.max(-89, Math.min(89, cam.pitch - (e.clientY - ly) * 0.2)); lx = e.clientX; ly = e.clientY; });
+const spd = document.getElementById('spd');
+const tq = new pc.Quat();
+const fwd = () => { tq.setFromEulerAngles(cam.pitch, cam.yaw, 0); return tq.transformVector(new pc.Vec3(0, 0, -1)); };
+const rgt = () => { tq.setFromEulerAngles(0, cam.yaw, 0); return tq.transformVector(new pc.Vec3(1, 0, 0)); };
+const move = (v, d) => cam.pos.add(v.mulScalar(d));
+ctl.addEventListener('wheel', e => { e.preventDefault(); move(fwd(), -Math.sign(e.deltaY) * spd.value * 8 * K); }, {passive: false});
+app.on('update', dt => {
+  const s = spd.value * 60 * dt * K * (keys['shift'] ? 3 : 1);
+  if (keys['w'] || keys['arrowup']) move(fwd(), s);
+  if (keys['s'] || keys['arrowdown']) move(fwd(), -s);
+  if (keys['a'] || keys['arrowleft']) move(rgt(), -s);
+  if (keys['d'] || keys['arrowright']) move(rgt(), s);
+  if (keys['e']) cam.pos.y += s;
+  if (keys['q']) cam.pos.y -= s;
+  camE.setPosition(cam.pos); camE.setEulerAngles(cam.pitch, cam.yaw, 0);
+});
+</script>
+</body>
+</html>
