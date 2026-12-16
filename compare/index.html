@@ -229,7 +229,7 @@ app.on('update', dt => {
   if (keys['e']) cam.pos.y += s;
   if (keys['q']) cam.pos.y -= s;
   for (const c of [camA, camB]) { c.setPosition(cam.pos); c.setEulerAngles(cam.pitch, cam.yaw, 0); }
-  scis.set(split, 0, 1 - split, 1); camB.camera.scissorRect = scis;
+  scis.set(split, 0, 1 - split, 1); camB.camera.scissorRect = scis; camB.camera.camera._scissorRectClear = true; // apply the swipe split when B draws and clears
 });
 
 show(PAIRS[0]);
